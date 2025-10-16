@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <h2>Kickoff — Market Report</h2>
+  <p class="muted">
+    Market Darling: <strong>{{ darling_name }}</strong>
+  </p>
+
+  {% if is_darling %}
+    <form method="post" action="{{ url_for('kickoff.ok', game_id=game['id']) }}">
+      <button class="btn" type="submit">OK</button>
+    </form>
+  {% else %}
+    <p class="hint">Waiting for <strong>{{ darling_name }}</strong> to acknowledge Kickoff…</p>
+  {% endif %}
+{% endblock %}

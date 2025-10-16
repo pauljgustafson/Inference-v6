@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <h2>Close</h2>
+
+  <h3>Cash</h3>
+  <table>
+    <tr>
+      <th>Opening</th>
+      <td>{{ statement.cash_open }}</td>
+    </tr>
+
+    {% for t in statement.transactions if t.Resource == 'CASH' %}
+      <tr>
+        <th>{{ t.Description }}</th>
+        <td>{{ t.ResourceDelta }}</td>
+      </tr>
+    {% endfor %}
+
+    <tr>
+      <th>Closing</th>
+      <td>{{ statement.cash_close }}</td>
+    </tr>
+  </table>
+
+  {% for proj, resmap in statement.resources_open.items() %}
+    <h3>{{ proj }} Resources</h3>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Resource</th>
+          <th>Opening</th>
+          <th>Delta(s)</th>
+          <th>Closing</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for rsrc, open_qty in resmap.items() %}
+          <tr>
+            <td>{{ rsrc }}</td>
+            <td>{{ open_qty }}</td>
+            <td>
+              {% for t in statement.transactions if t.Project == proj and t.Resource == rsrc %}
+                <div>{{ t.Description }}: {{ t.ResourceDelta }}</div>
+              {% endfor %}
+            </td>
+            <td>{{ statement.resources_close[proj][rsrc] }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endfor %}
+
+  <form method="post" action="{{ url_for('close.ok', game_id=game['id']) }}">
+    <button class="btn" type="submit">OK (Acknowledge Balances)</button>
+  </form>
+{% endblock %}

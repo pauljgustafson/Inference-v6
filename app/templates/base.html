@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ header_title(game) }}{% if game %} — {{ quarter_label(game) }}{% endif %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+
+  <!-- Top Header: Game Name | Quarter | Refresh -->
+  <header class="topbar">
+    <div class="brand">{{ header_title(game) }}</div>
+    {% if game %}
+      <div class="quarter">{{ quarter_label(game) }}</div>
+      <a class="button" href="{{ url_for(refresh_endpoint(game), game_id=game['id']) }}">Refresh</a>
+    {% endif %}
+  </header>
+
+  <!-- Subheader: Activity + Waiting On -->
+  {% if game %}
+  <section class="status">
+    <div class="phase">Activity: <strong>{{ current_activity(game) }}</strong></div>
+    <div class="waiting">
+      Waiting on:
+      {% set waiting = waiting_on_list(game) %}
+      {% if waiting and waiting|length %}
+        {{ waiting | join(", ") }}
+      {% else %}
+        No one
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <style>
+    /* basic structure and spacing */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .brand {
+      font-weight: 700;
+    }
+    .quarter {
+      text-align: center;
+      flex: 1;
+      font-weight: 500;
+    }
+    .button {
+      padding: 0.6rem 1rem;
+      border: 1px solid #8d949e;
+      border-radius: 10px;
+      background: #f5f6f7;
+      text-decoration: none;
+      color: inherit;
+    }
+    .status {
+      display: flex;
+      gap: 16px;
+      margin: 6px 0 16px 0;
+    }
+  </style>
+</body>
+</html>

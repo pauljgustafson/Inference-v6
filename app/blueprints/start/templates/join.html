@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <h2>Join Game {{ game.id }}</h2>
+
+  <form method="post" action="{{ url_for('start.do_join', game_id=game.id) }}">
+    <p>
+      <label>
+        Company Name
+        <input
+          name="company_name"
+          placeholder="YourCo AI"
+          required
+        >
+      </label>
+    </p>
+
+    <p>
+      <button class="btn" type="submit">Join</button>
+    </p>
+  </form>
+{% endblock %}

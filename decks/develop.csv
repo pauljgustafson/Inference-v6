@@ -1,0 +1,4 @@
+CardId,Title,Scenario,InstructionText,Effect1_Description,Effect1_Resource,Effect1_Project,Effect1_ResourceDelta
+D-201,Recruit,Hiring,Add 1 employee to Product,Hired staff,EMPLOYEE,PRODUCT,1
+D-202,GPU Grant,Infra,Receive a free GPU for Research,Grant GPU,GPU,RESEARCH,1
+D-203,Marketing Credit,Sales,Receive $20,000 credit,Credit,CASH,,20000

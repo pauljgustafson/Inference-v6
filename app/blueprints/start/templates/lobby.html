@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <h2>Lobby</h2>
+
+  <h3>Players</h3>
+  <ul>
+    {% for pid in game.join_sequence %}
+      <li>
+        <strong>{{ game.players[pid].company_name }}</strong>
+        <span class="muted">
+          (Player {{ game.players[pid].join_order }})
+        </span>
+      </li>
+    {% endfor %}
+  </ul>
+
+  <p>
+    Share this link with other players to join the game:
+    <code>
+      {{ request.host_url.rstrip('/') }}{{ url_for('start.join', game_id=game.id) }}
+    </code>
+  </p>
+
+  {% if is_host %}
+    <form method="post" action="{{ url_for('start.start_game', game_id=game.id) }}">
+        <button class="btn" type="submit">Start Game</button>
+    </form>
+  {% else %}
+    <p class="hint">Waiting for the host to start the game…</p>
+  {% endif %}
+{% endblock %}

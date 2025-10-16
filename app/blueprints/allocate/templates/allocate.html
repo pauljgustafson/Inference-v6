@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <h2>Allocate</h2>
+
+  <form method="post" action="{{ url_for('allocate.submit', game_id=game['id']) }}">
+    <table>
+      <thead>
+        <tr>
+          <th>Project \ Resource</th>
+          {% for r in resources %}
+            <th>{{ r.name }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for p in projects %}
+          <tr>
+            <th>{{ p.name }}</th>
+            {% for r in resources %}
+              <td>
+                <input 
+                  type="number" 
+                  min="0" 
+                  step="1" 
+                  name="qty[{{ p.code }}][{{ r.code }}]" 
+                  value="0"
+                >
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <p>
+      <button class="btn" type="submit">Submit Allocation</button>
+    </p>
+  </form>
+
+  <form method="post" action="{{ url_for('allocate.ok', game_id=game['id']) }}">
+    <button class="btn" type="submit">OK (I'm Done)</button>
+  </form>
+{% endblock %}

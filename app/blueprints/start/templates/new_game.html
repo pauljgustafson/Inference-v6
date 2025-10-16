@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <h2>Start a New Game</h2>
+
+  <form method="post" action="{{ url_for('start.create_game') }}">
+    <p>
+      <label>
+        Company Name
+        <input
+          name="company_name"
+          placeholder="Acme AI"
+          required
+        >
+      </label>
+    </p>
+
+    <p>
+      <button class="btn" type="submit">Create Game</button>
+    </p>
+  </form>
+{% endblock %}
