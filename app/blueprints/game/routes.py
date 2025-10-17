@@ -3,10 +3,10 @@ from . import bp
 from ...services import state
 
 @bp.get('/<game_id>')
-def dashboard(game_id):
+def current(game_id):
     game = state.get_game(game_id)
     if not game:
-        return redirect(url_for('start.new_game'))
+        return redirect(url_for('start.new_view'))
     phase = game['phase']
     if phase == 'lobby':
         return redirect(url_for('start.lobby', game_id=game_id))

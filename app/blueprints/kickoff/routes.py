@@ -9,7 +9,7 @@ def view(game_id):
     """Kickoff screen. Only the Market Darling can click OK (solo_darling)."""
     game = state.get_game(game_id)
     if not game:
-        return redirect(url_for("start.new_game"))
+        return redirect(url_for("start.new_view"))
 
     current_pid = state.current_player_id(game_id)
     darling_pid = game.get("market_darling_id")
@@ -31,7 +31,7 @@ def ok(game_id):
     """Advance to Allocate only if current session player is the Market Darling."""
     game = state.get_game(game_id)
     if not game:
-        return redirect(url_for("start.new_game"))
+        return redirect(url_for("start.new_view"))
 
     current_pid = state.current_player_id(game_id)
     darling_pid = game.get("market_darling_id")

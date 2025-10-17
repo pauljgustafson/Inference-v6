@@ -38,8 +38,4 @@
       <button class="btn" type="submit">Submit Allocation</button>
     </p>
   </form>
-
-  <form method="post" action="{{ url_for('allocate.ok', game_id=game['id']) }}">
-    <button class="btn" type="submit">OK (I'm Done)</button>
-  </form>
 {% endblock %}

@@ -6,7 +6,7 @@ from ...services import state, phases, deck
 def view(game_id):
     game = state.get_game(game_id)
     if not game:
-        return redirect(url_for('start.new_game'))
+        return redirect(url_for('start.new_view'))
     with state.game_lock(game):
         if (game['year'], game['quarter'], 'develop') not in game.get('activity_progress', {}):
             state.set_round_robin_order(game)
@@ -19,7 +19,7 @@ def view(game_id):
 def resolve(game_id):
     game = state.get_game(game_id)
     if not game:
-        return redirect(url_for('start.new_game'))
+        return redirect(url_for('start.new_view'))
     with state.game_lock(game):
         if state.advance_actor(game):
             game['phase'] = phases.next_phase(game['phase'])

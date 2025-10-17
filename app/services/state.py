@@ -67,7 +67,8 @@ def ensure_openings_for_quarter(game: Dict[str, Any]) -> None:
     for pid, p in game.get('players', {}).items():
         p.setdefault('cash_open', 1_000_000)
         p.setdefault('resources_open', {'PRODUCT': {'EMPLOYEE': 0, 'GPU': 0}, 'RESEARCH': {'EMPLOYEE': 0, 'GPU': 0}})
-        p.setdefault('quarters', {}).setdefault((game['year'], game['quarter']), {'cash_open': p['cash_open'], 'resources_open': p['resources_open']})
+        p.setdefault('quarters', {}).setdefault((game['year'], game['quarter']),
+            {'cash_open': p['cash_open'], 'resources_open': p['resources_open']})
 
 def mark_done(game: Dict[str, Any], y: int, q: int, phase: str, pid: str) -> bool:
     key = (y, q, phase)

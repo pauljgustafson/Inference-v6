@@ -92,9 +92,11 @@ def create_app():
                 "endpoint": rule.endpoint,
             })
         rows.sort(key=lambda r: (r["rule"], r["methods"]))
+        print("================================================")
         print("URL Rule; Methods; Module; Function; Endpoint")
         for r in rows:
-            print(f"{r['rule']}; {r['methods']}; {r['module']}; {r['function']}; {r['endpoint']}")
+            print(f"{r['rule']};{r['methods']};{r['module']};{r['function']};{r['endpoint']}")
+        print("================================================")
         # Return a small acknowledgment so the browser shows something
         return f"Printed {len(rows)} routes to console."
 
@@ -109,6 +111,6 @@ def create_app():
     # Landing page → new game
     @app.get("/")
     def index():
-        return redirect(url_for("start.new_game"))
+        return redirect(url_for("start.new_view"))
 
     return app

@@ -19,7 +19,8 @@ def build_close_statement(game: Dict[str, Any], player_id: str) -> Dict[str, Any
             open_qty = res_open.get(proj, {}).get(rsrc, 0)
             delta = sum_resource_delta(game, player_id, y, q, resource=rsrc, project=proj)
             res_close[proj][rsrc] = open_qty + delta
-    return {'cash_open': cash_open, 'cash_close': cash_close, 'resources_open': res_open, 'resources_close': res_close, 'transactions': txs}
+    return {'cash_open': cash_open, 'cash_close': cash_close, 'resources_open': res_open,
+        'resources_close': res_close, 'transactions': txs}
 
 def roll_to_next_quarter(game: Dict[str, Any]) -> None:
     y = game['year']; q = game['quarter']

@@ -6,7 +6,7 @@ from ...services import state, compute
 def view(game_id):
     game = state.get_game(game_id)
     if not game:
-        return redirect(url_for('start.new_game'))
+        return redirect(url_for('start.new_view'))
     pid = state.current_player_id(game_id) or 'p1'
     statement = compute.build_close_statement(game, pid)
     return render_template('close.html', game=game, statement=statement)
@@ -15,7 +15,7 @@ def view(game_id):
 def ok(game_id):
     game = state.get_game(game_id)
     if not game:
-        return redirect(url_for('start.new_game'))
+        return redirect(url_for('start.new_view'))
     y, q = game['year'], game['quarter']
     pid = state.current_player_id(game_id) or 'p1'
     with state.game_lock(game):

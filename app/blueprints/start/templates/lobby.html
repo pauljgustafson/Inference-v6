@@ -18,7 +18,7 @@
   <p>
     Share this link with other players to join the game:
     <code>
-      {{ request.host_url.rstrip('/') }}{{ url_for('start.join', game_id=game.id) }}
+      {{ request.host_url.rstrip('/') }}{{ url_for('start.join_view', game_id=game.id) }}
     </code>
   </p>
 
