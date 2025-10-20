@@ -1,41 +1,134 @@
+
 {% extends 'base.html' %}
-
+{% block title %}{% endblock %}
 {% block content %}
-  <h2>Allocate</h2>
 
-  <form method="post" action="{{ url_for('allocate.submit', game_id=game['id']) }}">
-    <table>
-      <thead>
-        <tr>
-          <th>Project \ Resource</th>
-          {% for r in resources %}
-            <th>{{ r.name }}</th>
-          {% endfor %}
-        </tr>
-      </thead>
+  <p class="hint">Company: <strong>{{ company }}</strong></p>
 
-      <tbody>
+  {% if not locked %}
+  <form id="allocForm" method="post" action="{{ url_for('allocate.submit', game_id=game['id']) }}">
+  {% endif %}
+
+  {% for r in resources %}
+    <details class="card" {% if loop.first %}open{% endif %}>
+      <summary class="summary-row">
+        <span class="summary-title">{{ r.name }}</span>
+        <span class="summary-sub">Total: {{ totals[r.code] }}</span>
+      </summary>
+
+      <div class="grid grid-alloc">
+        <div class="grid-header">Project</div>
+        <div class="grid-header grid-header--center" style="grid-column: 3;">Value</div>
+        <div></div>
+
         {% for p in projects %}
-          <tr>
-            <th>{{ p.name }}</th>
-            {% for r in resources %}
-              <td>
-                <input 
-                  type="number" 
-                  min="0" 
-                  step="1" 
-                  name="qty[{{ p.code }}][{{ r.code }}]" 
-                  value="0"
-                >
-              </td>
-            {% endfor %}
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+          {% set is_ro = locked or (p.code in ['MLOPS','UNASSIGNED']) %}
+          <div class="grid-label">{{ p.name }}</div>
 
-    <p>
-      <button class="btn" type="submit">Submit Allocation</button>
-    </p>
+          {% if is_ro %}
+            <button class="step" type="button" disabled aria-disabled="true">−</button>
+            <input class="no-spin center"
+                   type="number"
+                   value="{{ current[r.code][p.code] }}"
+                   readonly
+                   data-res="{{ r.code }}"
+                   data-proj="{{ p.code }}">
+            <button class="step" type="button" disabled aria-disabled="true">+</button>
+          {% else %}
+            <button class="step" type="button"
+                    data-step="-1" data-res="{{ r.code }}" data-proj="{{ p.code }}">−</button>
+            <input class="no-spin center"
+                   type="number"
+                   min="0"
+                   name="{{ r.code }}|{{ 'edu' if p.code=='EDU' else 'def' if p.code=='DEF' else 'fin' if p.code=='FIN' else 'hlth' if p.code=='HLTH' else 'res' }}"
+                   value="{{ current[r.code][p.code] }}"
+                   data-res="{{ r.code }}"
+                   data-proj="{{ p.code }}">
+            <button class="step" type="button"
+                    data-step="1" data-res="{{ r.code }}" data-proj="{{ p.code }}">+</button>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </details>
+  {% endfor %}
+
+  {% if not locked %}
+    <div class="actions">
+      <button type="submit" class="primary">Submit Allocation</button>
+    </div>
   </form>
+  {% endif %}
+
+  <style>
+    .summary-row { display:flex; justify-content:space-between; align-items:center; cursor:pointer; }
+    .summary-title { font-weight:600; }
+    .summary-sub { font-size:0.9rem; opacity:0.75; }
+    .grid-alloc { display:grid; grid-template-columns: 1fr 44px 110px 44px; gap: 8px 10px; align-items:center; }
+    .grid-header { font-weight:600; }
+    .grid-header--center { text-align:center; }
+    .grid-label { line-height:1.2; }
+    .step { width:36px; height:36px; border:1px solid #ccc; border-radius:10px; background:#fff; }
+    .step[disabled] { opacity:0.5; cursor:not-allowed; }
+    .center { text-align:center; }
+    .no-spin::-webkit-outer-spin-button, .no-spin::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .no-spin[type=number] { -moz-appearance: textfield; appearance: textfield; }
+    .no-spin { width:110px; padding:8px; border:1px solid #ccc; border-radius:10px; }
+    .card { padding: 10px 12px; border:1px solid #ddd; border-radius:14px; margin: 10px 0; }
+    .primary { padding:10px 14px; border-radius:12px; }
+    .actions { margin-top: 14px; }
+    .hint { margin-bottom: 10px; opacity: 0.8; }
+  </style>
+
+  {% if not locked %}
+  <script>
+  (function(){
+    const totals = {{ totals|tojson }};
+    const opening = {{ opening|tojson }};
+
+    function inputsByRes(resCode){
+      return Array.from(document.querySelectorAll('input[type="number"][data-res="'+resCode+'"][data-proj]')).filter(el => !el.hasAttribute('readonly'));
+    }
+    function editableInputs(){
+      return Array.from(document.querySelectorAll('input[type="number"][data-res][data-proj]')).filter(el => !el.hasAttribute('readonly'));
+    }
+    function roInput(resCode, projCode){
+      return document.querySelector('input[type="number"][data-res="'+resCode+'"][data-proj="'+projCode+'"][readonly]');
+    }
+    function clampInt(n){ n = parseInt(n||"0",10); if (isNaN(n)||n<0) return 0; return n; }
+
+    function recompute(res){
+      const mlops = opening[res]["MLOPS"];
+      const total = totals[res];
+      let editSum = 0;
+      inputsByRes(res).forEach(inp => { editSum += clampInt(inp.value); });
+      const unassigned = total - (mlops + editSum);
+      const unInput = roInput(res, "UNASSIGNED");
+      if (unInput) unInput.value = unassigned;
+    }
+
+    document.querySelectorAll('.step').forEach(btn => {
+      if (btn.hasAttribute('disabled')) return;
+      btn.addEventListener('click', function(){
+        const res = this.dataset.res;
+        const proj = this.dataset.proj;
+        const delta = parseInt(this.dataset.step,10);
+        const inp = document.querySelector('input[type="number"][data-res="'+res+'"][data-proj="'+proj+'"]:not([readonly])');
+        if (!inp) return;
+        let v = clampInt(inp.value) + delta;
+        if (v < 0) v = 0;
+        inp.value = v;
+        recompute(res);
+      });
+    });
+
+    editableInputs().forEach(inp => {
+      inp.addEventListener('input', () => recompute(inp.dataset.res));
+      inp.addEventListener('change', () => recompute(inp.dataset.res));
+    });
+
+    const resSet = new Set(Array.from(document.querySelectorAll('input[type="number"][data-res]')).map(i=>i.dataset.res));
+    resSet.forEach(recompute);
+  })();
+  </script>
+  {% endif %}
 {% endblock %}

@@ -1,13 +1,60 @@
 from flask import render_template, request, redirect, url_for
+from werkzeug.routing import BuildError
 from . import bp
 from ...services import state, catalogs, ledger, phases
+
+def _is_locked(game, pid):
+    y, q = game['year'], game['quarter']
+    prog = game.get('activity_progress', {}).get((y, q, 'allocate'), {})
+    done = prog.get('done') or set()
+    return pid in done
+
+def _opening_matrix(game, pid):
+    player = game['players'][pid]
+    ropen = player.get('resources_open', {})
+    res_codes = [r['code'] for r in catalogs.resources_catalog(game) if r['code'] != 'CASH']
+    proj_codes = [p['code'] for p in catalogs.projects_catalog(game)]
+    matrix = {r: {} for r in res_codes}
+    for prj in proj_codes:
+        row = ropen.get(prj, {})
+        for r in res_codes:
+            matrix[r][prj] = int(row.get(r, 0))
+    return matrix
+
+def _redirect_to_develop(game_id):
+    for ep in ('develop.view', 'develop.index', 'develop.home', 'develop.develop'):
+        try:
+            return redirect(url_for(ep, game_id=game_id))
+        except BuildError:
+            continue
+    try:
+        return redirect(f"/g/{game_id}/develop")
+    except Exception:
+        return redirect(url_for('allocate.view', game_id=game_id))
 
 @bp.get('/g/<game_id>/allocate')
 def view(game_id):
     game = state.get_game(game_id)
-    resources = [r for r in catalogs.resources_catalog(game) if r['code'] != 'CASH']
+    if not game:
+        return redirect(url_for('start.new_view'))
+    pid = state.current_player_id(game_id) or 'p1'
+
+    company = game['players'][pid]['company_name']
+    locked = _is_locked(game, pid)
+    opening = _opening_matrix(game, pid)
+    totals = {r: sum(opening[r].values()) for r in opening.keys()}
+
     projects = catalogs.projects_catalog(game)
-    return render_template('allocate.html', game=game, resources=resources, projects=projects)
+    resources = [r for r in catalogs.resources_catalog(game) if r['code'] != 'CASH']
+
+    return render_template(
+        'allocate.html',
+        game=game, game_id=game_id,
+        company=company,
+        year=game['year'], quarter=game['quarter'],
+        opening=opening, totals=totals, current=opening, locked=locked,
+        resources=resources, projects=projects,
+    )
 
 @bp.post('/g/<game_id>/allocate/submit')
 def submit(game_id):
@@ -15,58 +62,86 @@ def submit(game_id):
     if not game:
         return redirect(url_for('start.new_view'))
     pid = state.current_player_id(game_id) or 'p1'
-
-    # Parse quantities from form: qty[<project>][<resource>] = n
-    qty = {}
-    for k, v in request.form.items():
-        if not k.startswith('qty['):
-            continue
-        try:
-            inside = k[len('qty['):-1]  # "<proj>][<rsrc>"
-            proj, rsrc = inside.split('][')
-            n = int(v or 0)
-        except Exception:
-            continue
-        qty.setdefault(proj, {})[rsrc] = n
-
-    from ...services.catalogs import unit_cost
-    # Write ledger entries and update state atomically
     y, q = game['year'], game['quarter']
+
+    if _is_locked(game, pid):
+        return _redirect_to_develop(game_id)
+
+    opening = _opening_matrix(game, pid)
+    res_codes = [r['code'] for r in catalogs.resources_catalog(game) if r['code'] != 'CASH']
+
+    proj_map = {'edu':'EDU','def':'DEF','fin':'FIN','hlth':'HLTH','res':'RESEARCH'}
+    editable_codes = set(proj_map.values())
+
+    updated = {r: opening[r].copy() for r in res_codes}
+    totals = {r: sum(opening[r].values()) for r in res_codes}
+
+    errors = []
+    for r in res_codes:
+        mlops = opening[r]['MLOPS']
+        edits = {}
+        for key, proj_code in proj_map.items():
+            field = f"{r}|{key}"
+            raw = (request.form.get(field, "")).strip()
+            if raw == "":
+                errors.append(f"Missing value for {r} → {proj_code}")
+                continue
+            try:
+                val = int(raw)
+            except ValueError:
+                errors.append(f"Invalid integer for {r} → {proj_code}")
+                continue
+            if val < 0:
+                errors.append(f"{r} → {proj_code} must be ≥ 0")
+            edits[proj_code] = val
+        if errors:
+            continue
+        editable_sum = sum(edits.values())
+        total = totals[r]
+        unassigned = total - (mlops + editable_sum)
+        for pc, v in edits.items():
+            updated[r][pc] = v
+        updated[r]['MLOPS'] = mlops
+        updated[r]['UNASSIGNED'] = unassigned
+
+    if errors:
+        projects = catalogs.projects_catalog(game)
+        resources = [r for r in catalogs.resources_catalog(game) if r['code'] != 'CASH']
+        return render_template(
+            'allocate.html',
+            game=game, game_id=game_id,
+            company=game['players'][pid]['company_name'],
+            year=y, quarter=q,
+            opening=opening, totals=totals, current=updated, locked=False,
+            resources=resources, projects=projects,
+        )
+
+    for r in res_codes:
+        if sum(updated[r].values()) != totals[r]: return redirect(url_for('allocate.view', game_id=game_id))
+        for pc in editable_codes:
+            if updated[r][pc] < 0: return redirect(url_for('allocate.view', game_id=game_id))
+
     with state.game_lock(game):
-        # Record allocations: +resource to project, and cash cost (if any unit_cost exists)
-        for proj, row in qty.items():
-            for rsrc, n in row.items():
-                if n <= 0:
-                    continue
-                # +resource to the project
-                ledger.log(game, pid, description=f'Allocate {n} {rsrc} to {proj}',
-                           resource=rsrc, project=proj, resource_delta=int(n), activity='allocate')
-                # Cash spend if unit cost is defined
-                c = unit_cost(game, rsrc)
-                if c is not None and c > 0:
-                    ledger.log(game, pid, description=f'Buy {n} {rsrc} for {proj}',
-                               resource='CASH', project='', resource_delta=int(-c * n), activity='allocate')
+        for r in res_codes:
+            for pc in editable_codes:
+                delta = int(updated[r][pc] - opening[r][pc])
+                if delta != 0:
+                    ledger.log(game, pid,
+                        description=f"Allocate {delta:+d} {r} to {pc}",
+                        resource=r, project=pc, resource_delta=delta, activity='allocate')
+        all_done = state.mark_done(game, y, q, 'allocate', pid)
+        if not all_done:
+            prog = game.get('activity_progress', {}).get((y, q, 'allocate'), {})
+            done_count = len(prog.get('done') or set())
+            player_count = len(game.get('players', {}))
+            all_done = done_count >= player_count or player_count <= 1
+        if all_done:
+            try:
+                game['phase'] = phases.next_phase(game['phase'])
+            except Exception:
+                game['phase'] = 'develop'
+            if game['phase'] == 'develop':
+                state.set_round_robin_order(game)
+            return _redirect_to_develop(game_id)
 
-        # Mark player done for this phase; if last, advance to next phase
-        if state.mark_done(game, y, q, 'allocate', pid):
-            state.set_round_robin_order(game)
-            game['phase'] = phases.next_phase(game['phase'])
-            return redirect(url_for('develop.view', game_id=game_id))
-
-    # Otherwise return to the allocate view (others may still be working)
-    return redirect(url_for('allocate.view', game_id=game_id))
-
-
-@bp.post('/g/<game_id>/allocate/ok')
-def ok(game_id):
-    game = state.get_game(game_id)
-    if not game:
-        return redirect(url_for('start.new_view'))
-    pid = state.current_player_id(game_id) or 'p1'
-    y, q = game['year'], game['quarter']
-    with state.game_lock(game):
-        if state.mark_done(game, y, q, 'allocate', pid):
-            state.set_round_robin_order(game)
-            game['phase'] = phases.next_phase(game['phase'])
-            return redirect(url_for('develop.view', game_id=game_id))
     return redirect(url_for('allocate.view', game_id=game_id))

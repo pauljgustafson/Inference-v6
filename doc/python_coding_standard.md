@@ -91,6 +91,12 @@ def apply_develop_card(game, player_id, card):
 
 ---
 
+## Descriptive names for variables
+* Use descriptive names to for variables.
+* Example: Instead of is_ro, name the variable is_readonly.
+
+---
+
 ## Dict construction & appends 
 * Do not inline large dict literals in method calls. Always assign to a local entry first, with one key per line, then append. Example:
     entry = {

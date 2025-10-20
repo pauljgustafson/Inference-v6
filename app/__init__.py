@@ -33,7 +33,7 @@ def create_app():
         Modes:
           - simul_all: list players not in 'done'
           - solo_darling: the Market Darling
-          - round_robin: the current actor
+          - round_robin: the current player
         """
         if not game:
             return []
@@ -52,9 +52,13 @@ def create_app():
             if game.get("market_darling_id"):
                 ids = [game["market_darling_id"]]
         elif mode == "round_robin":
-            actor = state_svc.current_actor(game)
-            if actor:
-                ids = [actor]
+            current = state_svc.current_player(game)  # id of the player whose turn it is, or None
+            if player:
+                ids = [player]          # explicit override
+            elif current:
+                ids = [current]         # default to the current round-robin player
+            else:
+                ids = []                # nothing to show if no one is up
 
         names = [players.get(pid, {}).get("company_name") for pid in ids]
         return [n for n in names if n]
