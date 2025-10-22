@@ -97,6 +97,13 @@ def apply_develop_card(game, player_id, card):
 
 ---
 
+## No kludges
+* Pick the best approach and then implement that approach consistently within the game. 
+* Ask yourselft "What would you do if we were designing this game from scratch? Which approach would you use?"
+* 95% of the time I want to go down the "how would you do it if you were designing this from the start" approach. If taking that approach results in a huge amount of changes, bring that to my attention so we can discuss it.
+
+---
+
 ## Dict construction & appends 
 * Do not inline large dict literals in method calls. Always assign to a local entry first, with one key per line, then append. Example:
     entry = {

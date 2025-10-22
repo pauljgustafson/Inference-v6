@@ -53,7 +53,7 @@
     </table>
   {% endfor %}
 
-  <form method="post" action="{{ url_for('close.ok', game_id=game['id']) }}">
+  <form method="post" action="{{ url_for('close.submit', game_id=game['id']) }}">
     <button class="btn" type="submit">Close Quarter</button>
   </form>
 {% endblock %}

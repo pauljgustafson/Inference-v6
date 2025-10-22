@@ -1,4 +1,10 @@
 <!doctype html>
+{% macro waiting_on_names(pending_player_ids, players_list) -%}
+  {%- for pid in pending_player_ids -%}
+    {%- set name = (players_list | selectattr('id','equalto', pid) | map(attribute='name') | first) or pid -%}
+    {{- name -}}{{- ", " if not loop.last else "" -}}
+  {%- endfor -%}
+{%- endmacro %}
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -23,9 +29,9 @@
     <div class="phase">Activity: <strong>{{ current_activity(game) }}</strong></div>
     <div class="waiting">
       Waiting on:
-      {% set waiting = waiting_on_list(game) %}
+      {% set waiting = pending_player_ids %}
       {% if waiting and waiting|length %}
-        {{ waiting | join(", ") }}
+        {{ waiting_on_names(pending_player_ids, players_list) }}
       {% else %}
         No one
       {% endif %}
@@ -37,6 +43,5 @@
     {% block content %}{% endblock %}
   </main>
 
-  
 </body>
 </html>

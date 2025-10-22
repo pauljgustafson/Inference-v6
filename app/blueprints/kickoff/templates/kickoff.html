@@ -7,7 +7,7 @@
   </p>
 
   {% if is_darling %}
-    <form method="post" action="{{ url_for('kickoff.ok', game_id=game['id']) }}">
+    <form method="post" action="{{ url_for('kickoff.submit', game_id=game['id']) }}">
       <button class="btn" type="submit">OK</button>
     </form>
   {% else %}
