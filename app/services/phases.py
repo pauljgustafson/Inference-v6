@@ -2,8 +2,6 @@ from __future__ import annotations
 from typing import Dict, Any, List, Tuple
 
 PHASES_ORDER = ['kickoff','allocate','develop','close']
-PHASE_MODES = { 'kickoff':'solo_darling', 'allocate':'simul_all', 'develop':'round_robin', 'close':'simul_all' }
-
 def next_phase(phase: str) -> str:
     i = PHASES_ORDER.index(phase)
     return PHASES_ORDER[(i+1) % len(PHASES_ORDER)]
@@ -22,7 +20,7 @@ def rotate_market_darling_left(game: Dict[str, Any]) -> None:
 
 
 # --- Unified Activity Definitions (added by Phase 0) ---
-# Keep legacy PHASES_ORDER / PHASE_MODES for compatibility.
+# Keep legacy PHASES_ORDER for compatibility.
 PHASES_ORDER = PHASES_ORDER  # already declared above
 PHASE_DEFINITIONS: dict[str, dict] = {
     "kickoff":  {"code": "kickoff",  "blueprint": "kickoff",  "mode": "single_mode"},

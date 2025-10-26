@@ -5,10 +5,7 @@ from ...services import state, catalogs, ledger, flow
 
 
 def _is_locked(game, pid):
-    y, q = game['year'], game['quarter']
-    prog = game.get('activity_progress', {}).get((y, q, 'allocate'), {})
-    done = prog.get('done') or set()
-    return pid in done
+    return flow.is_done(game, pid, 'allocate')
 
 
 def _opening_matrix(game, pid):

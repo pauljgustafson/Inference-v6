@@ -79,5 +79,6 @@ def start_game(game_id):
 
     with state.game_lock(game):
         game["phase"] = "kickoff"
+        state.bump_version(game)
 
     return redirect(url_for("kickoff.view", game_id=game_id))

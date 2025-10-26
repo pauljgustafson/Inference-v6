@@ -10,30 +10,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ header_title(game) }}{% if game %} — {{ quarter_label(game) }}{% endif %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v={{ game.get('_version', 0) if game else 0 }}">
 </head>
-<body>
+<body data-game-id="{{ game['id'] if game else '' }}" data-game-version="{{ game.get('_version', 0) if game else 0 }}">
 
-  <!-- Top Header: Game Name | Quarter | Refresh -->
   <header class="topbar">
     <div class="brand">{{ header_title(game) }}</div>
     {% if game %}
       <div class="quarter">{{ quarter_label(game) }}</div>
-      <a class="button" href="{{ url_for(refresh_endpoint(game), game_id=game['id']) }}">Refresh</a>
+      <a id="header-refresh" class="button" href="{{ url_for(refresh_endpoint(game), game_id=game['id']) }}">Refresh</a>
     {% endif %}
   </header>
 
-  <!-- Subheader: Activity + Waiting On -->
   {% if game %}
   <section class="status">
     <div class="phase">Activity: <strong>{{ current_activity(game) }}</strong></div>
     <div class="waiting">
       Waiting on:
-      {% set waiting = pending_player_ids %}
-      {% if waiting and waiting|length %}
+      {% if pending_player_ids and pending_player_ids|length %}
         {{ waiting_on_names(pending_player_ids, players_list) }}
       {% else %}
-        No one
+        <em>no one</em>
       {% endif %}
     </div>
   </section>
@@ -42,6 +39,63 @@
   <main class="container">
     {% block content %}{% endblock %}
   </main>
+
+{% if game %}
+<script type="module">
+import { makeNotifier } from "{{ url_for('static', filename='notifier.js') }}?v={{ game.get('_version', 0) if game else 0 }}";
+
+const DEBUG = new URLSearchParams(location.search).get('debugpulse') === '1';
+const bodyEl = document.body;
+const headerRefresh = document.getElementById("header-refresh");
+const gameId = bodyEl.getAttribute("data-game-id");
+const currentVersion = Number(bodyEl.getAttribute("data-game-version") || 0);
+
+// Initialize 'since' only from the page's current version to avoid stale session values blocking pulses
+const key = gameId ? `game:${gameId}:version` : null;
+let since = currentVersion;
+if (DEBUG) console.debug('[Pulse] init gameId', gameId, 'currentVersion', currentVersion, 'since', since);
+
+function onUpdateAvailable(payload) {
+  if (DEBUG) console.debug('[Pulse] onUpdate payload', payload);
+  if (key && typeof payload?.version === "number") {
+    try { sessionStorage.setItem(key, String(payload.version)); } catch {}
+  }
+  if (headerRefresh && !headerRefresh.classList.contains("pulse")) {
+    if (DEBUG) console.debug('[Pulse] adding .pulse to header-refresh');
+    headerRefresh.classList.add("pulse");
+  }
+}
+
+// Defensive single-click navigate when pulsing
+if (headerRefresh) {
+  headerRefresh.addEventListener('click', (e) => {
+    if (headerRefresh.classList.contains('pulse')) {
+      e.preventDefault();
+      headerRefresh.classList.remove('pulse');
+      if (DEBUG) console.debug('[Pulse] click while pulsing -> navigating');
+      window.location.assign(headerRefresh.href);
+    }
+  });
+}
+
+const notifier = makeNotifier({
+  mode: "poll",
+  gameId: gameId,
+  onUpdate: onUpdateAvailable,
+  initialSince: since
+});
+notifier.start();
+
+// Diagnostics
+if (new URLSearchParams(location.search).get('forcepulse') === '1') {
+  if (headerRefresh) headerRefresh.classList.add('pulse');
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { notifier.pause?.(); }
+  else { notifier.resume?.(); }
+});
+</script>
+{% endif %}
 
 </body>
 </html>

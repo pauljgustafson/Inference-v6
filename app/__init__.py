@@ -8,6 +8,7 @@ from .blueprints.kickoff import bp as kickoff_bp
 from .blueprints.allocate import bp as allocate_bp
 from .blueprints.develop import bp as develop_bp
 from .blueprints.close import bp as close_bp
+from .blueprints.api import bp as api_bp
 
 # --- Services used by header helpers ---
 from .services import state as state_svc, phases as phases_svc
@@ -44,14 +45,14 @@ def create_app():
         players = game.get("players", {})
 
         ids = []
-        if mode == "simul_all":
-            prog = (game.get("activity_progress") or {}).get((y, q, phase), {})
+        if mode == "simultaneous":
+            prog =  _ensure_progress_bucket(game) 
             done = set(prog.get("done", set()))
             ids = [pid for pid in game.get("join_sequence", []) if pid not in done]
-        elif mode == "solo_darling":
+        elif mode == "single_mode":
             if game.get("market_darling_id"):
                 ids = [game["market_darling_id"]]
-        elif mode == "round_robin":
+        elif mode == "sequential":
             current = state_svc.current_player(game)  # id of the player whose turn it is, or None
             if player:
                 ids = [player]          # explicit override
@@ -111,6 +112,7 @@ def create_app():
     app.register_blueprint(allocate_bp)
     app.register_blueprint(develop_bp)
     app.register_blueprint(close_bp)
+    app.register_blueprint(api_bp)
 
     # Landing page → new game
     @app.get("/")

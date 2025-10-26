@@ -137,3 +137,58 @@ th, td { border: 1px solid var(--border); padding: 0.5rem; text-align: left; }
     padding: 10px 16px;
   }
 }
+
+  to   { box-shadow: 0 6px 18px rgba(37,99,235,.35); }
+}
+
+/* Pulse header Refresh when updates are available */
+.button.pulse {
+  animation: btnPulse 1.4s ease-in-out infinite alternate;
+  border-color: transparent;
+  background: var(--card);
+  position: relative;
+}
+.button.pulse::after {
+  pointer-events: none;
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  box-shadow: 0 6px 18px rgba(37,99,235,.35);
+}
+
+/* Text-only banner (no icons/buttons) */
+
+/* Stronger pulse for header Refresh when updates exist */
+.button.pulse {
+  background: #ff6b00; /* high-contrast orange */
+  color: #ffffff;
+  border-color: #ff6b00;
+  position: relative;
+  animation: btnPulseGlow 1.2s ease-in-out infinite alternate;
+}
+
+  to {
+    box-shadow: 0 0 12px rgba(255,107,0,.65), 0 10px 22px rgba(255,107,0,.45);
+    transform: translateY(-1px);
+  }
+}
+
+
+
+/* === Added pulse glow animation for Refresh button === */
+@keyframes btnPulseGlow {
+  0% {
+    box-shadow: 0 0 0 rgba(255,107,0,0.3);
+    transform: scale(1.0);
+  }
+  50% {
+    box-shadow: 0 0 12px rgba(255,107,0,0.65),
+                0 10px 22px rgba(255,107,0,0.45);
+    transform: scale(1.03);
+  }
+  100% {
+    box-shadow: 0 0 0 rgba(255,107,0,0.3);
+    transform: scale(1.0);
+  }
+}

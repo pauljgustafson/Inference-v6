@@ -7,6 +7,10 @@ from flask import session
 # ---- In-memory game registry ----
 games: Dict[str, Dict[str, Any]] = {}
 
+# --- Lightweight change versioning ---
+def bump_version(game: Dict[str, Any]) -> None:
+    game['_version'] = int(game.get('_version', 0)) + 1
+
 # ---- Core helpers ----
 def get_game(game_id: str) -> Optional[Dict[str, Any]]:
     return games.get(game_id)
@@ -118,6 +122,7 @@ def init_new_game(host_company_name: str) -> Dict[str, Any]:
         'resources_catalog': resources,
         'projects_catalog': projects,
         'transaction_log': [],
+        '_version': 1,
         'activity_progress': {},
     }
     opening_matrix = _make_opening_matrix_ones(resources, projects)
