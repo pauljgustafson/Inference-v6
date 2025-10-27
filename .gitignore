@@ -2,4 +2,10 @@ __pycache__/
 *.pyc
 .venv/
 venv/
-.DS_Store/
+.DS_Store/__pycache__/
+.venv/
+.DS_Store
+*.zip
+*.log
+*.sqlite*
+instance/
